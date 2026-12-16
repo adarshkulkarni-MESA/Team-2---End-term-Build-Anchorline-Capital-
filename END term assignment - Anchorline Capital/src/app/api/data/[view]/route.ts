@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { familyPasscode, getSession } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import * as v from "@/lib/views";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ view: string }>
       data = await v.familyView(id);
     } else if (view === "families") {
       if (s.role !== "karthik") return forbidden();
-      data = (await v.familiesList()).map((f) => ({ ...f, passcode: familyPasscode(f.id) }));
+      data = await v.familiesList();
     } else if (view === "overview") {
       if (s.role === "family") return forbidden();
       data = await v.overview();

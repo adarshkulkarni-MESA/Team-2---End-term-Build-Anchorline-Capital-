@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ago, usd, when } from "@/components/format";
-import { useLive } from "@/components/hooks";
+import { useLive, adminFetch } from "@/components/hooks";
 import { Card, Chip, ErrorNote, Meter, SectionTitle, Segmented, Skeleton, Toast, cx } from "@/components/ui";
 
 export default function System() {
@@ -15,7 +15,7 @@ export default function System() {
   const act = async (action: string, confirmMsg?: string) => {
     if (confirmMsg && !window.confirm(confirmMsg)) return;
     setBusy(action);
-    const r = await fetch("/api/admin/control", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action }) });
+    const r = await adminFetch("/api/admin/control", { action });
     const j = await r.json().catch(() => ({}));
     setToast({ m: j.message ?? j.error ?? "Done", k: r.ok && j.ok !== false ? "ok" : "err" }); setBusy(null); health.refresh(); ov.refresh();
   };

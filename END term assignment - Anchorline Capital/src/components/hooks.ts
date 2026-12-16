@@ -14,3 +14,17 @@ export function useLive<T = any>(path: string | null, every = 15_000) {
   const { data, error, isLoading, isValidating, mutate } = useSWR(path, fetcher, { refreshInterval: every, revalidateOnFocus: true, keepPreviousData: true, dedupingInterval: 2_000 });
   return { data: data?.data as T | undefined, at: data?.at, error: error as Error | undefined, loading: isLoading, refreshing: isValidating, refresh: () => mutate() };
 }
+
+/** POST to an admin endpoint. If Karthik's controls are locked, asks for the control code once and retries. */
+export async function adminFetch(url: string, body: unknown): Promise<Response> {
+  const send = () => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  let r = await send();
+  if (r.status === 403) {
+    const j = await r.clone().json().catch(() => ({}));
+    if (j.locked) {
+      const ok = await new Promise<boolean>((resolve) => window.dispatchEvent(new CustomEvent("al:unlock", { detail: resolve })));
+      if (ok) r = await send();
+    }
+  }
+  return r;
+}

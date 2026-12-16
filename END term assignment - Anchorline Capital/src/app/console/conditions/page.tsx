@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { ago, label, when } from "@/components/format";
-import { useLive } from "@/components/hooks";
+import { useLive, adminFetch } from "@/components/hooks";
 import { Card, Chip, Empty, ErrorNote, SectionTitle, Skeleton, Toast, cx } from "@/components/ui";
 
 const EDITABLE: { key: string; unit?: string; kind: "num" | "bool" | "list"; hard?: string }[] = [
@@ -34,7 +34,7 @@ export default function Conditions() {
   const { data, error, refresh } = useLive<any>("/api/data/rules", 15_000);
   const [toast, setToast] = useState<{ m: string; k: "ok" | "err" } | null>(null);
   const save = async (param: string, action: string, value: any) => {
-    const r = await fetch("/api/admin/rules", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ param, action, value }) });
+    const r = await adminFetch("/api/admin/rules", { param, action, value });
     const j = await r.json();
     const o = j.outcomes?.[0];
     setToast(o ? { m: o.status === "applied" ? "Applied — effective immediately" : o.reason, k: o.status === "applied" ? "ok" : "err" } : { m: j.error ?? "Failed", k: "err" });

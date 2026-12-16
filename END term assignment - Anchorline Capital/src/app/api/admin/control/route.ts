@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { canControl, getSession } from "@/lib/auth";
 import { audit } from "@/lib/audit";
 import { getRules, saveRules } from "@/lib/rules";
 import { liquidateAll } from "@/lib/engine/exits";
@@ -11,7 +11,7 @@ export const maxDuration = 120;
 
 export async function POST(req: Request) {
   const s = await getSession();
-  if (s?.role !== "karthik") return NextResponse.json({ error: "Only the investment head can do this." }, { status: 403 });
+  if (!canControl(s)) return NextResponse.json({ error: "Controls are locked. Enter the control code to continue.", locked: s?.role === "karthik" }, { status: 403 });
   const { action } = await req.json().catch(() => ({}));
   const r = await getRules(true);
   try {

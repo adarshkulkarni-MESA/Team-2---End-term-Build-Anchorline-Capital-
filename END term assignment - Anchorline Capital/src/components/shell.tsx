@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useLive } from "./hooks";
+import { useLive, adminFetch } from "./hooks";
 import { cx, Toast } from "./ui";
 import { ago } from "./format";
 
@@ -110,6 +110,7 @@ export function ConsoleShell({ children, name }: { children: ReactNode; name: st
             <span className="text-base">{n.icon}</span><span className="truncate">{n.label.split(" ")[0]}</span>
           </Link>))}
       </nav>
+      <UnlockModal />
       <Palette open={palette} onClose={() => setPalette(false)} onToast={setToast} />
       <Toast msg={toast} onDone={() => setToast(null)} />
     </div>
@@ -123,8 +124,8 @@ function Palette({ open, onClose, onToast }: { open: boolean; onClose: () => voi
   const items = useMemo(() => {
     const base = [
       ...NAV.map((n) => ({ label: `Go to ${n.label}`, hint: "Navigate", run: () => router.push(n.href) })),
-      { label: "Run a pipeline pass now", hint: "Action", run: async () => { onToast("Running pipeline…"); const r = await fetch("/api/admin/control", { method: "POST", body: JSON.stringify({ action: "run" }) }); onToast(r.ok ? "Pipeline pass finished" : "Pipeline pass failed"); } },
-      { label: "Send today’s report email now", hint: "Action", run: async () => { const r = await fetch("/api/admin/control", { method: "POST", body: JSON.stringify({ action: "report" }) }); onToast((await r.json()).message ?? "Done"); } },
+      { label: "Run a pipeline pass now", hint: "Action", run: async () => { onToast("Running pipeline…"); const r = await adminFetch("/api/admin/control", { action: "run" }); onToast(r.ok ? "Pipeline pass finished" : "Pipeline pass failed"); } },
+      { label: "Send today’s report email now", hint: "Action", run: async () => { const r = await adminFetch("/api/admin/control", { action: "report" }); onToast((await r.json()).message ?? "Done"); } },
       ...(syms ?? []).map((s) => ({ label: `Open ${s.symbol}`, hint: `${s.trades} trade${s.trades === 1 ? "" : "s"}`, run: () => router.push(`/console/stocks?s=${s.symbol}`) })),
     ];
     const t = qy.trim().toLowerCase();
@@ -145,6 +146,41 @@ function Palette({ open, onClose, onToast }: { open: boolean; onClose: () => voi
                 </button>))}
             </div>
           </motion.div>
+        </motion.div>)}
+    </AnimatePresence>
+  );
+}
+
+/** Asks for the control code when a protected action (kill-switch, rule edit, manual run) is attempted. */
+function UnlockModal() {
+  const [resolver, setResolver] = useState<((ok: boolean) => void) | null>(null);
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const h = (e: Event) => { setCode(""); setErr(null); setResolver(() => (e as CustomEvent).detail); };
+    window.addEventListener("al:unlock", h); return () => window.removeEventListener("al:unlock", h);
+  }, []);
+  const close = (ok: boolean) => { resolver?.(ok); setResolver(null); };
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true); setErr(null);
+    const r = await fetch("/api/auth/unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+    const j = await r.json().catch(() => ({}));
+    setBusy(false);
+    if (r.ok) close(true); else setErr(j.error ?? "Could not unlock");
+  };
+  return (
+    <AnimatePresence>
+      {resolver && (
+        <motion.div className="fixed inset-0 z-[70] grid place-items-center bg-black/60 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => close(false)}>
+          <motion.form onSubmit={submit} onClick={(e) => e.stopPropagation()} initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} className="card card-edge w-full max-w-[400px] p-6">
+            <div className="text-xs font-semibold uppercase tracking-widest text-violet">Controls locked</div>
+            <h3 className="display mt-1 text-xl font-semibold">Enter the control code</h3>
+            <p className="mt-1 text-[13px] text-dim">Viewing is open to everyone. Actions that change the live pilot — kill-switch, rule edits, manual runs — need Karthik’s control code.</p>
+            <input autoFocus className="input mt-4" type="password" placeholder="Control code" value={code} onChange={(e) => setCode(e.target.value)} required />
+            {err && <div className="mt-3 rounded-xl border border-down/40 bg-down/10 px-3 py-2 text-sm text-down" role="alert">{err}</div>}
+            <div className="mt-4 flex gap-2"><button type="button" className="btn flex-1" onClick={() => close(false)}>Cancel</button><button className="btn btn-primary flex-1" disabled={busy}>{busy ? "Checking…" : "Unlock"}</button></div>
+          </motion.form>
         </motion.div>)}
     </AnimatePresence>
   );
