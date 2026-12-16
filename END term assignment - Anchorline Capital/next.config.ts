@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Trace from the app folder itself (the repo root folder name contains spaces, which Vercel rejects in function names).
+  outputFileTracingRoot: path.resolve(process.cwd()),
   reactStrictMode: true,
   serverExternalPackages: ["imapflow", "mailparser", "nodemailer"],
   typescript: { ignoreBuildErrors: false },
