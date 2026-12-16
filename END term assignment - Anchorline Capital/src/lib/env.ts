@@ -43,7 +43,9 @@ export const PAPER_BASE_URL = PAPER_URL;
 
 /** Hard safety rail: this build may only ever talk to the Alpaca PAPER endpoint. */
 export function assertPaperOnly(): void {
-  if (env.alpacaBase !== PAPER_URL) {
+  // Local development may point at the offline mock broker on loopback; never in production.
+  const localMock = process.env.NODE_ENV !== "production" && /^http:\/\/127\.0\.0\.1:\d+$/.test(env.alpacaBase);
+  if (env.alpacaBase !== PAPER_URL && !localMock) {
     throw new Error(`REFUSED: ALPACA_BASE_URL must be exactly ${PAPER_URL}. Live trading is never allowed in this build.`);
   }
 }

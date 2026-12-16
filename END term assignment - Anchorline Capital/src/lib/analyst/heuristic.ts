@@ -16,13 +16,14 @@ const BULL: [RegExp, Analysis["event_type"], number][] = [
 const BEAR: [RegExp, Analysis["event_type"], number][] = [
   [/(?:lowers?|cuts?|reduces?|withdraws?) (?:its )?(?:full[- ]year )?(?:guidance|outlook|forecast)/i, "guidance_cut", 0.5],
   [/(?:misses?|below expectations|disappointing)/i, "earnings_miss", 0.4],
-  [/(?:chapter 11|bankruptcy|going concern|non-reliance|delisting)/i, "distress", 0.7],
+  [/(?:chapter 11 (?:petition|filing)|files? for bankruptcy|non-reliance on previously issued|delisting notice)/i, "distress", 0.7],
   [/(?:public offering|at-the-market offering|dilut)/i, "equity_offering", 0.35],
   [/(?:subpoena|investigation|class action|recall)/i, "legal_regulatory_risk", 0.35],
 ];
 
 export function analyzeHeuristic(input: AnalyzeInput): Analysis {
-  const hay = `${input.title}\n${input.text}`;
+  // Legal boilerplate (forward-looking-statement risk lists) sits at the end of releases; only read the lead.
+  const hay = `${input.title}\n${input.text.slice(0, 2500)}`.split(/forward-looking statements?/i)[0];
   const hit = (list: typeof BULL) => list.map(([re, t, m]) => ({ m: re.exec(hay), t, mag: m })).filter((x) => x.m);
   const bull = hit(BULL), bear = hit(BEAR);
   const best = [...bull.map((x) => ({ ...x, d: "bullish" as const })), ...bear.map((x) => ({ ...x, d: "bearish" as const }))]

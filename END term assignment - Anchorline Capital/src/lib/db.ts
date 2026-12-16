@@ -1,5 +1,8 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, types } from "@neondatabase/serverless";
 import { env } from "./env";
+
+// Keep calendar dates as plain "YYYY-MM-DD" strings (the driver would otherwise build JS Dates shifted by timezone).
+types.setTypeParser(1082, (v: string) => v);
 
 type Row = Record<string, any>;
 let _sql: ReturnType<typeof neon> | null = null;

@@ -9,3 +9,5 @@ next-env.d.ts
 coverage
 .DS_Store
 shots
+AGENTS.md
+CLAUDE.md

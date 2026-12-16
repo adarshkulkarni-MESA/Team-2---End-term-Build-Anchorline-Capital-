@@ -7,6 +7,8 @@ import { q } from "../db";
 export const SEC_SOURCE = "sec:8-K";
 const FEED = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&company=&dateb=&owner=include&start=0&count=60&output=atom";
 const MAX_DOCS_PER_RUN = 12;
+/** 8-K items that can carry a price-moving event; the rest (votes, bylaws, exhibits-only) are skipped. */
+const TRADABLE_ITEMS = new Set(["1.01", "1.02", "1.03", "2.01", "2.02", "2.05", "2.06", "3.01", "4.02", "5.01", "5.02", "7.01", "8.01"]);
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
 
@@ -59,7 +61,7 @@ export async function ingestSec(): Promise<{ fetched: number; added: number; err
     const entries: any[] = [].concat(feed?.entry ?? []);
     let added = 0, docs = 0;
     for (const e of entries) {
-      const m = /^(.*?)\s*-\s*(.*?)\s*\((\d{10})\)/.exec(String(e.title ?? ""));
+      const m = /^(\S+)\s+-\s+(.*?)\s*\((\d{10})\)/.exec(String(e.title ?? ""));
       if (!m) continue;
       const [, form, company, cik] = m;
       if (!/^8-K/i.test(form)) continue;
@@ -68,6 +70,8 @@ export async function ingestSec(): Promise<{ fetched: number; added: number; err
       const link = typeof e.link === "object" ? e.link["@_href"] : String(e.link);
       const acc = /accession-number=([\d-]+)/.exec(String(e.id ?? ""))?.[1] ?? /(\d{10}-\d{2}-\d{6})/.exec(link)?.[1];
       if (!acc) continue;
+      const feedItems = [...String(typeof e.summary === "object" ? e.summary["#text"] ?? "" : e.summary ?? "").matchAll(/Item\s+(\d\.\d{2})/gi)].map((x) => x[1]);
+      if (feedItems.length && !feedItems.some((i) => TRADABLE_ITEMS.has(i))) continue; // e.g. votes, exhibits only
       const known = await q("select 1 from news_items where source_id = $1 and external_id = $2", [SEC_SOURCE, acc]);
       if (known.length) continue;
       if (docs >= MAX_DOCS_PER_RUN) break;

@@ -1,0 +1,31 @@
+name: Watchdog
+
+# Fails (and so emails the repository owner) when the live system is down or its heartbeat is stale.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check /api/health
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          set -euo pipefail
+          : "${APP_URL:?Set the APP_URL repository secret}"
+          curl -sS --retry 3 --retry-delay 10 --max-time 30 "${APP_URL%/}/api/health" | tee health.json
+          echo
+          python3 - <<'PY'
+          import json, sys
+          h = json.load(open("health.json"))
+          if h.get("status") != "ok":
+              print("::error::System status is", h.get("status"), "failing:", h.get("failing"))
+              sys.exit(1)
+          if not h.get("paperOnly"):
+              print("::error::Paper-only guard is not satisfied")
+              sys.exit(1)
+          PY
