@@ -12,6 +12,17 @@ const PENDING_CODES = new Set(["MARKET_CLOSED", "TOO_EARLY"]);
 const CHECKS = 17;
 const tradableCache = new Map<string, boolean>();
 
+/** A trade's audit trail is worthless if its source link is dead. Dead = 404/410 or unreachable; 401/403/429 are bot walls that open fine in a browser. */
+async function linkOpens(url: string): Promise<{ ok: boolean; why?: string }> {
+  try {
+    const res = await fetch(url, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8000), headers: { "user-agent": "Mozilla/5.0 (compatible; AnchorlineLinkCheck/1.0)" } });
+    if (res.status === 404 || res.status === 410 || res.status >= 500) return { ok: false, why: `source link answered HTTP ${res.status}` };
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, why: `source link unreachable (${String(e?.cause?.code ?? e?.name ?? "error")})` };
+  }
+}
+
 async function tradable(sym: string): Promise<boolean> {
   if (tradableCache.has(sym)) return tradableCache.get(sym)!;
   try {
@@ -76,6 +87,7 @@ export async function runEntries(): Promise<EntryResult> {
     }
 
     // live market checks: tradability, price floor, spread, "already moved"
+    { const l = await linkOpens(String(sig.url ?? "")); if (!l.ok) { await reject("LINK_DEAD", `The news link does not open (${l.why}); a trade needs a working source for its audit trail.`); continue; } }
     if (!(await tradable(sig.symbol))) { await reject("NOT_TRADABLE", `${sig.symbol} is not an active, tradable asset on Alpaca.`); continue; }
     const snap = (await alpaca.snapshots([sig.symbol]))[sig.symbol];
     if (!snap || !snap.price) { await reject("NO_QUOTE", "No live price available from Alpaca market data."); continue; }
