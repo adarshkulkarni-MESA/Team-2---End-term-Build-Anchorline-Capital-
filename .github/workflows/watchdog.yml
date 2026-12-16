@@ -13,10 +13,9 @@ jobs:
     steps:
       - name: Check /api/health
         env:
-          APP_URL: ${{ secrets.APP_URL }}
+          APP_URL: ${{ secrets.APP_URL || 'https://anchorline-capital-adarsh.vercel.app' }}
         run: |
           set -euo pipefail
-          : "${APP_URL:?Set the APP_URL repository secret}"
           curl -sS --retry 3 --retry-delay 10 --max-time 30 "${APP_URL%/}/api/health" | tee health.json
           echo
           python3 - <<'PY'

@@ -18,13 +18,11 @@ jobs:
     steps:
       - name: Call the tick endpoint
         env:
-          APP_URL: ${{ secrets.APP_URL }}
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ secrets.APP_URL || 'https://anchorline-capital-adarsh.vercel.app' }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}   # optional; without it the keyless, throttled heartbeat is used
         run: |
           set -euo pipefail
-          : "${APP_URL:?Set the APP_URL repository secret}"
-          : "${CRON_SECRET:?Set the CRON_SECRET repository secret}"
           code=$(curl -sS -o out.json -w "%{http_code}" --retry 3 --retry-delay 10 --max-time 290 \
-            -X POST -H "Authorization: Bearer ${CRON_SECRET}" "${APP_URL%/}/api/cron/tick")
+            -X POST -H "Authorization: Bearer ${CRON_SECRET:-}" "${APP_URL%/}/api/cron/tick")
           echo "HTTP ${code}"; head -c 1500 out.json; echo
           test "${code}" = "200"

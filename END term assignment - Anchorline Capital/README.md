@@ -59,7 +59,8 @@ Offline broker mock for local development only (refuses to run in production): `
 ## Deploy & automation
 
 * Vercel project root: `END term assignment - Anchorline Capital`. Environment variables: see `.env.example`.
-* **Scheduler:** `.github/workflows/scheduler.yml` calls `POST /api/cron/tick` every 5 min (repo secrets `APP_URL`, `CRON_SECRET`). A daily Vercel cron is kept as a fallback (Hobby plan limit). `runTick` is lease-locked, so overlapping calls are harmless.
+* **Sign-in:** no passcodes — `/login` opens a view directly. Karthik's write actions (kill-switch, rule edits, manual runs) ask for a control code (`KARTHIK_PASSCODE`).
+* **Scheduler:** `.github/workflows/scheduler.yml` calls `POST /api/cron/tick` every 5 min. With the optional repo secret `CRON_SECRET` it is authenticated; without it the endpoint accepts a keyless heartbeat throttled to one run per 4 minutes. A daily Vercel cron is kept as a fallback (Hobby plan limit). `runTick` is lease-locked, so overlapping calls are harmless.
 * **Watchdog:** `.github/workflows/watchdog.yml` fails (→ email) if `/api/health` is not `ok`.
 * Scheduled workflows only run from the repository's **default branch**.
 
