@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["iad1"],
+  "functions": {
+    "src/app/api/cron/[job]/route.ts": { "maxDuration": 300 }
+  },
+  "crons": [
+    { "path": "/api/cron/tick", "schedule": "0 13 * * *" }
+  ]
+}
