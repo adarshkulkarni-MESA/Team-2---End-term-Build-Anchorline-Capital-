@@ -6,7 +6,8 @@ interface Feed { id: string; name: string; kind: string; trust: number; url: str
 
 export const FEEDS: Feed[] = [
   { id: "rss:prnewswire", name: "PR Newswire · company releases", kind: "wire", trust: 0.6, url: "https://www.prnewswire.com/rss/news-releases-list.rss" },
-  { id: "rss:globenewswire", name: "GlobeNewswire · public companies", kind: "wire", trust: 0.6, url: "https://www.globenewswire.com/RssFeed/orgclass/1/feedTitle/GlobeNewswire%20-%20News%20about%20Public%20Companies" },
+  // GlobeNewswire is intentionally not listed: it returns 403 to cloud/datacenter traffic (bot protection), and we do not
+  // disguise the client to get around that. Ticker-tagged wire coverage comes from the Alpaca news feed and SEC filings.
   { id: "fed:press", name: "Federal Reserve · press releases", kind: "macro", trust: 0.9, url: "https://www.federalreserve.gov/feeds/press_all.xml", macro: true },
 ];
 

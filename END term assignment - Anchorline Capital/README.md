@@ -18,7 +18,7 @@ Nothing is faked. If an integration is missing the console says so (red banner +
 | SEC EDGAR | `SEC_USER_AGENT` with a contact address | stricter rate-limiting |
 | Database | `DATABASE_URL` (Neon Postgres) | app cannot run |
 
-News sources ingested live: SEC EDGAR 8-K filings (with exhibit text), Alpaca news, PR Newswire, GlobeNewswire, Federal Reserve press releases.
+News sources ingested live: SEC EDGAR 8-K filings (with exhibit text), Alpaca news, PR Newswire, Federal Reserve press releases. (GlobeNewswire blocks cloud servers with a 403, so it is not used.)
 
 ## How a trade is decided
 
