@@ -13,7 +13,7 @@ Nothing is faked. If an integration is missing the console says so (red banner +
 | Capability | Needs | Without it |
 |---|---|---|
 | Broker, orders, P/L, equity curve | `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` (paper) | no trading |
-| AI news reader & emailed-instruction parser | `ANTHROPIC_API_KEY` | clearly labelled keyword fallback (`engine: heuristic`), trades far less |
+| AI news reader & emailed-instruction parser | `ANTHROPIC_API_KEY` **or** `GEMINI_API_KEY` | clearly labelled keyword fallback (`engine: heuristic`), trades far less |
 | Daily report + inbound rule changes | `MAIL_USER`, `MAIL_APP_PASSWORD` (Gmail app password; SMTP 465 + IMAP 993) | no email |
 | SEC EDGAR | `SEC_USER_AGENT` with a contact address | stricter rate-limiting |
 | Database | `DATABASE_URL` (Neon Postgres) | app cannot run |

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { geminiJson } from "../analyst/gemini";
 import { env } from "../env";
 import { audit, logLlmCost } from "../audit";
 import { getClient } from "../analyst/llm";
@@ -43,9 +44,23 @@ const TOOL = {
 };
 
 export async function parseIntentLlm(subject: string, body: string): Promise<Intent> {
+  const user = `SUBJECT: ${subject}\n\nBODY:\n${body.slice(0, 4000)}`;
+  if (env.llmProvider === "gemini") {
+    // Gemini needs a typed schema: let it return `value` as a JSON-encoded string, then decode.
+    const schema = JSON.parse(JSON.stringify(TOOL.input_schema));
+    schema.properties.changes.items.properties.value = { type: "string", description: "JSON-encoded value: 6, true, \"2026-12-18\" or [\"TSLA\"]" };
+    const g = await geminiJson({ model: env.llmModel, system: SYSTEM, user, schema, maxTokens: 3000 });
+    await logLlmCost(env.llmModel, "email-intent", g.tokensIn, g.tokensOut);
+    const j: any = g.json;
+    for (const c of j?.changes ?? []) {
+      if (typeof c.value === "string") { try { c.value = JSON.parse(c.value); } catch { /* keep as plain string */ } }
+      if (c.value === "" || c.value === null) delete c.value;
+    }
+    return IntentSchema.parse(j ?? { intent: "noise" });
+  }
   const res = await getClient().messages.create({
     model: env.emailModel, max_tokens: 700, system: SYSTEM, tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
-    messages: [{ role: "user", content: `SUBJECT: ${subject}\n\nBODY:\n${body.slice(0, 4000)}` }],
+    messages: [{ role: "user", content: user }],
   });
   await logLlmCost(env.emailModel, "email-intent", res.usage.input_tokens, res.usage.output_tokens);
   const block = res.content.find((b: any) => b.type === "tool_use") as any;

@@ -226,7 +226,7 @@ export async function costsView() {
   return {
     days: days.map((d) => ({ day: d86(d.day), usd: num(d.usd), tokensIn: Number(d.tin), tokensOut: Number(d.tout), calls: d.calls })),
     purposes: purposes.map((p) => ({ purpose: p.purpose, usd: num(p.usd), calls: p.calls })), total, perTrade: tradesN ? total / tradesN : null,
-    budget: env.llmBudgetUsd, model: env.anthropicKey ? env.analystModel : "keyword fallback (no AI key)",
+    budget: env.llmBudgetUsd, model: env.llmEnabled ? env.llmModel : "keyword fallback (no AI key)",
     infra: [
       { name: "Vercel (Hobby)", usd: 0, note: "Free tier, not metered here" },
       { name: "Neon Postgres (Free)", usd: 0, note: "Free tier, not metered here" },
@@ -257,7 +257,7 @@ export async function healthView() {
     jobs: jobs.map((j) => ({ name: j.name, lastStarted: iso(j.last_started), lastFinished: iso(j.last_finished), ok: j.last_ok, error: j.last_error, runs: Number(j.runs) })),
     sources: sources.map((s) => ({ id: s.id, name: s.name, at: iso(s.last_fetch_at), ok: s.last_fetch_ok, error: s.last_error })),
     lastMail: lastMail && { at: iso(lastMail.created_at), status: lastMail.status, error: lastMail.error },
-    model: env.anthropicKey ? env.analystModel : null,
+    model: env.llmEnabled ? env.llmModel : null,
   };
 }
 

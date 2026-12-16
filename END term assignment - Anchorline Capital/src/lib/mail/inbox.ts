@@ -81,7 +81,7 @@ async function handleMessage(m: Fetched): Promise<boolean> {
 
   let intent: Intent;
   let engine = "ai";
-  try { intent = env.anthropicKey ? await parseIntentLlm(m.subject, m.text) : (engine = "offline", parseIntentHeuristic(m.subject, m.text)); }
+  try { intent = env.llmEnabled ? await parseIntentLlm(m.subject, m.text) : (engine = "offline", parseIntentHeuristic(m.subject, m.text)); }
   catch (e: any) { engine = "offline (AI unavailable)"; intent = parseIntentHeuristic(m.subject, m.text); await audit("mail", `AI email reader failed, used offline parser: ${e.message}`, undefined, "warn"); }
 
   // A plain STOP/PAUSE/RESUME is honoured even if the model said something else.

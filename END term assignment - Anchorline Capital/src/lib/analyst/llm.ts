@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { env } from "../env";
 import { logLlmCost } from "../audit";
+import { geminiJson } from "./gemini";
 import { AnalysisSchema, EVENT_TYPES, MACRO_ETFS, type Analysis, type AnalyzeInput } from "./types";
 
 let client: Anthropic | null = null;
@@ -52,15 +53,22 @@ export async function analyzeWithLlm(input: AnalyzeInput): Promise<Analysis> {
     `HEADLINE: ${input.title}`,
     `TEXT:\n${input.text.slice(0, 7000)}`,
   ].join("\n");
-  const res = await getClient().messages.create({
-    model: env.analystModel, max_tokens: 900, system: SYSTEM,
-    tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
-    messages: [{ role: "user", content: body }],
-  });
-  await logLlmCost(env.analystModel, "news-analysis", res.usage.input_tokens, res.usage.output_tokens);
-  const block = res.content.find((b: any) => b.type === "tool_use") as any;
-  if (!block) throw new Error("model returned no structured analysis");
-  const parsed = AnalysisSchema.safeParse(block.input);
+  let raw: unknown;
+  if (env.llmProvider === "gemini") {
+    const g = await geminiJson({ model: env.llmModel, system: SYSTEM, user: body, schema: TOOL.input_schema, maxTokens: 4000 });
+    await logLlmCost(env.llmModel, "news-analysis", g.tokensIn, g.tokensOut);
+    raw = g.json;
+  } else {
+    const res = await getClient().messages.create({
+      model: env.analystModel, max_tokens: 900, system: SYSTEM,
+      tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+      messages: [{ role: "user", content: body }],
+    });
+    await logLlmCost(env.analystModel, "news-analysis", res.usage.input_tokens, res.usage.output_tokens);
+    raw = (res.content.find((b: any) => b.type === "tool_use") as any)?.input;
+  }
+  if (!raw) throw new Error("model returned no structured analysis");
+  const parsed = AnalysisSchema.safeParse(raw);
   if (!parsed.success) throw new Error("analysis failed validation: " + parsed.error.issues[0]?.message);
-  return { ...parsed.data, engine: "llm", model: env.analystModel };
+  return { ...parsed.data, engine: "llm", model: env.llmModel };
 }

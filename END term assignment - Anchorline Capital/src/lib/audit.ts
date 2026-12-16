@@ -18,8 +18,8 @@ export async function logLlmCost(model: string, purpose: string, tokensIn: numbe
   try {
     await q(
       `insert into cost_log(day, provider, model, purpose, tokens_in, tokens_out, usd)
-       values ((now() at time zone 'America/New_York')::date, 'anthropic', $1, $2, $3, $4, $5)`,
-      [model, purpose, tokensIn, tokensOut, usd],
+       values ((now() at time zone 'America/New_York')::date, $6, $1, $2, $3, $4, $5)`,
+      [model, purpose, tokensIn, tokensOut, usd, env.llmProvider ?? 'anthropic'],
     );
   } catch { /* ignore */ }
   return usd;

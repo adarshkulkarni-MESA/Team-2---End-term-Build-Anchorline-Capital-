@@ -18,6 +18,13 @@ export const env = {
   get alpacaBase() { return (opt("ALPACA_BASE_URL") ?? PAPER_URL).replace(/\/+$/, ""); },
   get alpacaData() { return (opt("ALPACA_DATA_URL") ?? "https://data.alpaca.markets").replace(/\/+$/, ""); },
   get anthropicKey() { return opt("ANTHROPIC_API_KEY"); },
+  get geminiKey() { return opt("GEMINI_API_KEY"); },
+  /** Which AI provider reads the news: Anthropic if its key is set, otherwise Gemini, otherwise none (keyword fallback). */
+  get llmProvider(): "anthropic" | "gemini" | null { return opt("ANTHROPIC_API_KEY") ? "anthropic" : opt("GEMINI_API_KEY") ? "gemini" : null; },
+  get llmEnabled() { return this.llmProvider !== null; },
+  get geminiModel() { return opt("GEMINI_MODEL") ?? "gemini-3.5-flash-lite"; },
+  /** The model actually used for news analysis. */
+  get llmModel() { return this.llmProvider === "gemini" ? this.geminiModel : this.analystModel; },
   get analystModel() { return opt("ANALYST_MODEL") ?? "claude-haiku-5-5"; },
   get emailModel() { return opt("EMAIL_MODEL") ?? "claude-sonnet-5-5"; },
   get llmBudgetUsd() { return Number(opt("DAILY_LLM_BUDGET_USD") ?? "5"); },
@@ -33,8 +40,8 @@ export const env = {
   llmPrice() {
     // USD per million tokens. Configurable; the dashboard labels spend as "estimated".
     return {
-      in: Number(opt("LLM_PRICE_IN_PER_MTOK") ?? "1"),
-      out: Number(opt("LLM_PRICE_OUT_PER_MTOK") ?? "5"),
+      in: Number(opt("LLM_PRICE_IN_PER_MTOK") ?? (opt("ANTHROPIC_API_KEY") ? "1" : "0.30")),
+      out: Number(opt("LLM_PRICE_OUT_PER_MTOK") ?? (opt("ANTHROPIC_API_KEY") ? "5" : "2.50")),
     };
   },
 };
@@ -54,7 +61,7 @@ export function integrationFlags() {
   return {
     database: !!env.databaseUrl,
     alpaca: !!(env.alpacaKey && env.alpacaSecret),
-    llm: !!env.anthropicKey,
+    llm: env.llmEnabled,
     mail: !!(env.mailUser && env.mailPass),
   };
 }

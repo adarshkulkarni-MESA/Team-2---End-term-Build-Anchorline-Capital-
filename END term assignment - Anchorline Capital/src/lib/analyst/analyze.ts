@@ -15,7 +15,7 @@ export function quoteVerified(quote: string, haystack: string): boolean {
 }
 
 export async function analyzePending(maxItems = 10): Promise<{ analyzed: number; signals: number; skipped: number; errors: number }> {
-  const useLlm = !!env.anthropicKey;
+  const useLlm = env.llmEnabled;
   const rows = await q<any>(
     `select n.*, s.name as source_name, s.kind as source_kind, s.trust as source_trust
        from news_items n join sources s on s.id = n.source_id
